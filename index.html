@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador: Trabajo de Expansión/Compresión — Termodinámica Unidad 2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; padding: 16px; }
+  header { text-align: center; padding: 20px 0 10px; border-bottom: 1px solid #334155; margin-bottom: 20px; }
+  header h1 { font-size: 1.4rem; font-weight: 700; color: #38bdf8; }
+  header p { font-size: 0.82rem; color: #94a3b8; margin-top: 4px; }
+  .badge { display: inline-block; background: #1e40af; color: #bfdbfe; font-size: 0.7rem; padding: 2px 10px; border-radius: 20px; margin-top: 6px; }
+  .layout { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .left-panel { display: flex; flex-direction: column; gap: 16px; flex: 0 0 260px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; }
+  .card h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #64748b; margin-bottom: 12px; }
+  .cylinder-wrapper { display: flex; justify-content: center; align-items: center; padding: 8px 0; }
+  #cylinderCanvas { cursor: ns-resize; border-radius: 6px; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-box { background: #0f172a; border: 1px solid #1e40af; border-radius: 8px; padding: 10px 8px; text-align: center; }
+  .stat-label { font-size: 0.68rem; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
+  .stat-value { font-size: 1.1rem; font-weight: 700; color: #38bdf8; }
+  .stat-unit { font-size: 0.65rem; color: #475569; }
+  .work-display { text-align: center; padding: 14px 0 6px; }
+  .work-label { font-size: 0.72rem; color: #64748b; text-transform: uppercase; margin-bottom: 6px; }
+  .work-value { font-size: 2rem; font-weight: 800; transition: color 0.3s; }
+  .work-value.positive { color: #4ade80; }
+  .work-value.negative { color: #f87171; }
+  .work-value.zero     { color: #94a3b8; }
+  .work-unit { font-size: 0.75rem; color: #64748b; margin-top: 4px; }
+  .process-tag { display: inline-block; font-size: 0.68rem; padding: 3px 12px; border-radius: 20px; margin-top: 8px; font-weight: 600; }
+  .process-tag.expansion   { background: #14532d; color: #86efac; }
+  .process-tag.compression { background: #7f1d1d; color: #fca5a5; }
+  .process-tag.equilibrium { background: #1e3a5f; color: #93c5fd; }
+  .formula-box { background: #0f172a; border-left: 3px solid #38bdf8; border-radius: 4px; padding: 10px 12px; font-size: 0.8rem; color: #cbd5e1; line-height: 1.7; }
+  .formula-box .math { font-family: 'Courier New', monospace; color: #7dd3fc; font-size: 0.88rem; }
+  .btn-reset { width: 100%; background: #1e3a5f; color: #93c5fd; border: 1px solid #1e40af; border-radius: 8px; padding: 10px; font-size: 0.8rem; cursor: pointer; font-weight: 600; transition: background 0.2s; }
+  .btn-reset:hover { background: #1d4ed8; }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .slider-row label { font-size: 0.72rem; color: #94a3b8; white-space: nowrap; min-width: 60px; }
+  input[type=range] { flex: 1; accent-color: #38bdf8; cursor: pointer; }
+  .slider-val { font-size: 0.75rem; color: #38bdf8; min-width: 44px; text-align: right; font-weight: 600; }
+  .right-panel { flex: 1 1 420px; display: flex; flex-direction: column; gap: 16px; }
+  .chart-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; }
+  .chart-card h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #64748b; margin-bottom: 12px; }
+  #pvChart { width: 100% !important; height: 300px !important; }
+  .info-strip { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px 16px; font-size: 0.78rem; color: #94a3b8; line-height: 1.6; }
+  .info-strip strong { color: #e2e8f0; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: #94a3b8; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+  .instruction { text-align: center; font-size: 0.72rem; color: #64748b; padding: 6px 0 14px; }
+  .arrow-hint { display: inline-block; animation: bounce 1.5s infinite; font-size: 1rem; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚙️ Simulador de Trabajo Termodinámico</h1>
+  <p>Expansión y Compresión — Proceso Isotérmico</p>
+  <span class="badge">Unidad 2 · Termodinámica</span>
+</header>
+
+<div class="instruction">
+  <span class="arrow-hint">↕</span>
+  Arrastra el pistón hacia arriba (expansión) o hacia abajo (compresión)
+</div>
+
+<div class="layout">
+
+  <div class="left-panel">
+
+    <div class="card">
+      <h3>🔩 Cilindro — Pistón</h3>
+      <div class="cylinder-wrapper">
+        <canvas id="cylinderCanvas" width="200" height="300"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🌡️ Temperatura (T constante)</h3>
+      <div class="slider-row">
+        <label>T (K)</label>
+        <input type="range" id="tempSlider" min="200" max="600" value="300" step="10">
+        <span class="slider-val" id="tempVal">300 K</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📊 Variables de Estado</h3>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Presión</div>
+          <div class="stat-value" id="pVal">—</div>
+          <div class="stat-unit">kPa</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Volumen</div>
+          <div class="stat-value" id="vVal">—</div>
+          <div class="stat-unit">L</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>⚡ Trabajo Realizado (W)</h3>
+      <div class="work-display">
+        <div class="work-label">W = nRT · ln(V/V₀)</div>
+        <div class="work-value zero" id="workVal">0.00</div>
+        <div class="work-unit">Joules</div>
+        <div><span class="process-tag equilibrium" id="processTag">Equilibrio</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📐 Marco Teórico</h3>
+      <div class="formula-box">
+        <strong>Proceso Isotérmico</strong> (T = cte.)<br>
+        <span class="math">PV = nRT = cte.</span><br><br>
+        <span class="math">W = ∫P dV = nRT·ln(V_f/V_i)</span><br><br>
+        • <strong>W > 0</strong> → Expansión (sistema hace trabajo)<br>
+        • <strong>W &lt; 0</strong> → Compresión (trabajo sobre sistema)
+      </div>
+    </div>
+
+    <button class="btn-reset" id="resetBtn">↺ Reiniciar Simulación</button>
+
+  </div>
+
+  <div class="right-panel">
+
+    <div class="chart-card">
+      <h3>📈 Diagrama P–V en Tiempo Real</h3>
+      <canvas id="pvChart"></canvas>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:rgba(74,222,128,0.6)"></div>
+          Expansión (W > 0)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:rgba(248,113,113,0.6)"></div>
+          Compresión (W &lt; 0)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#38bdf8"></div>
+          Isoterma PV = nRT
+        </div>
+      </div>
+    </div>
+
+    <div class="info-strip">
+      <strong>💡 ¿Cómo interpretar el gráfico?</strong><br>
+      El área bajo la curva P–V representa el <strong>trabajo termodinámico</strong>.
+      La curva sigue la isoterma <em>PV = nRT</em> (hipérbola).
+      Al mover el pistón, el punto actual (•) se desplaza sobre la curva y el área coloreada
+      muestra si el sistema <strong style="color:#4ade80">realiza trabajo</strong> (expansión, área verde)
+      o <strong style="color:#f87171">recibe trabajo</strong> (compresión, área roja).
+    </div>
+
+  </div>
+</div>
+
+<script>
+const n = 0.1, R = 8.314;
+const cyl = document.getElementById('cylinderCanvas');
+const ctx = cyl.getContext('2d');
+const CW = cyl.width, CH = cyl.height;
+const CYL_X = 30, CYL_W = CW - 60, CYL_Y0 = 20, CYL_H = CH - 40, PISTON_H = 14;
+const V_MIN = 0.5, V_MAX = 5.0, V_INIT = 2.5;
+
+let T = 300, V_curr = V_INIT, V_initial = V_INIT;
+let isDragging = false, pistonY = volToPistonY(V_INIT), molTimer = 0;
+
+function computeP_T(v, temp) { return (n * R * temp) / (v / 1000); }
+function computeP(v) { return computeP_T(v, T); }
+function volToPistonY(v) { return CYL_Y0 + (1 - (v-V_MIN)/(V_MAX-V_MIN)) * (CYL_H-PISTON_H); }
+function pistonYToVol(py) { return V_MIN + (1-(py-CYL_Y0)/(CYL_H-PISTON_H))*(V_MAX-V_MIN); }
+function computeWork(V0, Vf) { return n * R * T * Math.log(Vf / V0); }
+
+function isothermalCurve(temp) {
+  return Array.from({length:121},(_,i)=>{
+    const v = V_MIN+(V_MAX-V_MIN)*i/120;
+    return {x:+v.toFixed(4), y:+(computeP_T(v,temp)/1000).toFixed(4)};
+  });
+}
+
+function buildFillData(V0, Vf, temp) {
+  const vFrom=Math.min(V0,Vf), vTo=Math.max(V0,Vf);
+  return Array.from({length:81},(_,i)=>{
+    const v = vFrom+(vTo-vFrom)*i/80;
+    return {x:+v.toFixed(4), y:+(computeP_T(v,temp)/1000).toFixed(4)};
+  });
+}
+
+const pvCtx = document.getElementById('pvChart').getContext('2d');
+let pvChart = new Chart(pvCtx, {
+  type:'scatter',
+  data:{
+    datasets:[
+      {label:'Isoterma',data:isothermalCurve(T),showLine:true,borderColor:'#38bdf8',borderWidth:2,pointRadius:0,fill:false,tension:0.3,order:3},
+      {label:'Área W',data:[],showLine:true,borderColor:'transparent',borderWidth:0,pointRadius:0,fill:'origin',backgroundColor:'rgba(74,222,128,0.25)',tension:0.3,order:4},
+      {label:'Estado actual',data:[{x:V_INIT,y:computeP(V_INIT)/1000}],showLine:false,pointRadius:9,pointHoverRadius:11,pointBackgroundColor:'#fbbf24',pointBorderColor:'#fff',pointBorderWidth:2,order:1},
+      {label:'Estado inicial',data:[{x:V_INIT,y:computeP(V_INIT)/1000}],showLine:false,pointRadius:7,pointHoverRadius:9,pointBackgroundColor:'#818cf8',pointBorderColor:'#fff',pointBorderWidth:2,order:2},
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false, animation:{duration:0},
+    scales:{
+      x:{type:'linear',title:{display:true,text:'Volumen V (L)',color:'#94a3b8',font:{size:12}},min:V_MIN-0.1,max:V_MAX+0.1,grid:{color:'#1e293b'},ticks:{color:'#64748b',stepSize:0.5}},
+      y:{type:'linear',title:{display:true,text:'Presión P (kPa)',color:'#94a3b8',font:{size:12}},min:0,grid:{color:'#1e293b'},ticks:{color:'#64748b'}}
+    },
+    plugins:{
+      legend:{labels:{color:'#94a3b8',usePointStyle:true,font:{size:11}}},
+      tooltip:{callbacks:{label:(i)=>` V: ${i.parsed.x.toFixed(2)} L   P: ${i.parsed.y.toFixed(2)} kPa`}}
+    }
+  }
+});
+
+function drawMolecules(top, bottom) {
+  const count = Math.max(4, Math.round(20/V_curr*V_INIT));
+  ctx.fillStyle = 'rgba(56,189,248,0.45)';
+  for(let i=0;i<count;i++){
+    const a=(molTimer*0.03+i*137.5)%(2*Math.PI);
+    const rx=CYL_X+10+((Math.sin(a*3.1+i)+1)/2)*(CYL_W-20);
+    const ry=top+10+((Math.cos(a*2.7+i*0.7)+1)/2)*(bottom-top-20);
+    ctx.beginPath(); ctx.arc(rx,ry,2.5,0,Math.PI*2); ctx.fill();
+  }
+  molTimer++;
+}
+
+function drawCylinder() {
+  ctx.clearRect(0,0,CW,CH);
+  ctx.fillStyle='#0f172a'; ctx.fillRect(0,0,CW,CH);
+  const py=pistonY, gasTop=py+PISTON_H, gasBottom=CYL_Y0+CYL_H, gasH=gasBottom-gasTop;
+  const isExp=V_curr>V_initial, isComp=V_curr<V_initial;
+  const grad=ctx.createLinearGradient(CYL_X,gasTop,CYL_X,gasBottom);
+  if(isExp){grad.addColorStop(0,'rgba(74,222,128,0.35)');grad.addColorStop(1,'rgba(74,222,128,0.08)');}
+  else if(isComp){grad.addColorStop(0,'rgba(248,113,113,0.35)');grad.addColorStop(1,'rgba(248,113,113,0.08)');}
+  else{grad.addColorStop(0,'rgba(56,189,248,0.2)');grad.addColorStop(1,'rgba(56,189,248,0.05)');}
+  ctx.fillStyle=grad; ctx.fillRect(CYL_X,gasTop,CYL_W,gasH);
+  drawMolecules(gasTop,gasBottom);
+  ctx.strokeStyle='#475569'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(CYL_X,CYL_Y0); ctx.lineTo(CYL_X,CYL_Y0+CYL_H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(CYL_X+CYL_W,CYL_Y0); ctx.lineTo(CYL_X+CYL_W,CYL_Y0+CYL_H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(CYL_X,CYL_Y0+CYL_H); ctx.lineTo(CYL_X+CYL_W,CYL_Y0+CYL_H); ctx.lineWidth=4; ctx.strokeStyle='#64748b'; ctx.stroke();
+  const pGrad=ctx.createLinearGradient(CYL_X,py,CYL_X,py+PISTON_H);
+  pGrad.addColorStop(0,'#7dd3fc'); pGrad.addColorStop(0.5,'#38bdf8'); pGrad.addColorStop(1,'#0284c7');
+  ctx.fillStyle=pGrad; ctx.strokeStyle='#e0f2fe'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.roundRect(CYL_X+3,py,CYL_W-6,PISTON_H,3); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=1;
+  for(let i=0;i<3;i++){const lx=CYL_X+20+i*20; ctx.beginPath(); ctx.moveTo(lx,py+3); ctx.lineTo(lx,py+PISTON_H-3); ctx.stroke();}
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=5;
+  ctx.beginPath(); ctx.moveTo(CYL_X+CYL_W/2,CYL_Y0); ctx.lineTo(CYL_X+CYL_W/2,py); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.font='14px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('⬆ ⬇',CYL_X+CYL_W/2,py+PISTON_H/2+5);
+  ctx.fillStyle='#64748b'; ctx.font='10px sans-serif'; ctx.textAlign='left';
+  ctx.fillText('Pistón',CYL_X+CYL_W+5,py+10); ctx.fillText('Gas',CYL_X+CYL_W+5,gasTop+gasH/2);
+  const numArr=Math.max(2,Math.round(computeP(V_curr)/computeP(V_initial)*3));
+  ctx.fillStyle=isExp?'rgba(74,222,128,0.7)':isComp?'rgba(248,113,113,0.7)':'rgba(56,189,248,0.5)';
+  ctx.font='11px sans-serif'; ctx.textAlign='center';
+  for(let i=1;i<=numArr;i++){ctx.fillText('↑',CYL_X+i*(CYL_W/(numArr+1)),gasTop+gasH*0.45+6);}
+}
+
+function updateUI() {
+  const P=computeP(V_curr), W=computeWork(V_initial,V_curr);
+  document.getElementById('pVal').textContent=(P/1000).toFixed(2);
+  document.getElementById('vVal').textContent=V_curr.toFixed(2);
+  const wEl=document.getElementById('workVal'), tagEl=document.getElementById('processTag');
+  wEl.textContent=W.toFixed(2);
+  if(Math.abs(W)<0.5){wEl.className='work-value zero';tagEl.textContent='Equilibrio';tagEl.className='process-tag equilibrium';}
+  else if(W>0){wEl.className='work-value positive';tagEl.textContent='⬆ Expansión';tagEl.className='process-tag expansion';}
+  else{wEl.className='work-value negative';tagEl.textContent='⬇ Compresión';tagEl.className='process-tag compression';}
+  pvChart.data.datasets[0].data=isothermalCurve(T);
+  pvChart.data.datasets[1].data=buildFillData(V_initial,V_curr,T);
+  pvChart.data.datasets[1].backgroundColor=V_curr>=V_initial?'rgba(74,222,128,0.25)':'rgba(248,113,113,0.25)';
+  pvChart.data.datasets[2].data=[{x:+V_curr.toFixed(3),y:+(P/1000).toFixed(3)}];
+  const Pi=computeP_T(V_initial,T);
+  pvChart.data.datasets[3].data=[{x:+V_initial.toFixed(3),y:+(Pi/1000).toFixed(3)}];
+  pvChart.update('none');
+  drawCylinder();
+}
+
+function getRelY(e,c){const r=c.getBoundingClientRect(),cy=e.touches?e.touches[0].clientY:e.clientY;return cy-r.top;}
+function clampPY(py){return Math.max(CYL_Y0,Math.min(CYL_Y0+CYL_H-PISTON_H,py));}
+
+cyl.addEventListener('mousedown',(e)=>{const ry=getRelY(e,cyl);if(ry>=pistonY-5&&ry<=pistonY+PISTON_H+5){isDragging=true;cyl.style.cursor='grabbing';}});
+document.addEventListener('mousemove',(e)=>{if(!isDragging)return;pistonY=clampPY(getRelY(e,cyl)-PISTON_H/2);V_curr=pistonYToVol(pistonY);updateUI();});
+document.addEventListener('mouseup',()=>{isDragging=false;cyl.style.cursor='ns-resize';});
+cyl.addEventListener('touchstart',(e)=>{e.preventDefault();const ry=getRelY(e,cyl);if(ry>=pistonY-10&&ry<=pistonY+PISTON_H+10)isDragging=true;},{passive:false});
+document.addEventListener('touchmove',(e)=>{if(!isDragging)return;e.preventDefault();pistonY=clampPY(getRelY(e,cyl)-PISTON_H/2);V_curr=pistonYToVol(pistonY);updateUI();},{passive:false});
+document.addEventListener('touchend',()=>{isDragging=false;});
+
+document.getElementById('tempSlider').addEventListener('input',function(){
+  T=parseInt(this.value);
+  document.getElementById('tempVal').textContent=T+' K';
+  V_initial=V_curr; updateUI();
+});
+
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  T=300;V_curr=V_INIT;V_initial=V_INIT;pistonY=volToPistonY(V_INIT);
+  document.getElementById('tempSlider').value=300;
+  document.getElementById('tempVal').textContent='300 K';
+  updateUI();
+});
+
+function loop(){if(!isDragging)drawCylinder();requestAnimationFrame(loop);}
+updateUI(); loop();
+</script>
+</body>
+</html>
